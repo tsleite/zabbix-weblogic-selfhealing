@@ -1,0 +1,18 @@
+# ==============================================================================
+# WLST connection properties — /opt/zabbix-weblogic/weblogic.properties
+#
+# SECURITY:
+#   * chmod 600, owned by the service user that runs the scripts
+#   * NEVER commit the real file to Git (.gitignore already covers it)
+#   * Use a dedicated WebLogic account restricted to the Operators group —
+#     it can start/stop managed servers but cannot change configuration.
+# ==============================================================================
+
+# t3/t3s URL of the AdminServer (t3s + trust store strongly recommended)
+admin.url=t3://weblogic-admin.example.com:9001
+
+# Dedicated service account (WebLogic "Operators" group)
+admin.username=svc-zabbix-restart
+
+# Prefer referencing a secret injected at deploy time over a literal value
+admin.password=CHANGE_ME

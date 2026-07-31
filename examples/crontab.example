@@ -1,0 +1,3 @@
+# Collector: discovery + state + open sockets, every 5 minutes.
+# Runs as the service user (not root) with the environment file below.
+*/5 * * * * ENV_FILE=/opt/zabbix-weblogic/.env /opt/zabbix-weblogic/scripts/zbx_weblogic_monitor.sh >> /var/log/zabbix-weblogic/monitor.log 2>&1
