@@ -1,0 +1,342 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_ZABBIX",
+      "label": "Zabbix",
+      "description": "Zabbix data source (alexanderzobnin-zabbix-app plugin)",
+      "type": "datasource",
+      "pluginId": "alexanderzobnin-zabbix-datasource",
+      "pluginName": "Zabbix"
+    }
+  ],
+  "__requires": [
+    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "9.0.0" },
+    { "type": "datasource", "id": "alexanderzobnin-zabbix-datasource", "name": "Zabbix", "version": "4.4.0" },
+    { "type": "panel", "id": "timeseries", "name": "Time series", "version": "" },
+    { "type": "panel", "id": "stat", "name": "Stat", "version": "" },
+    { "type": "panel", "id": "table", "name": "Table", "version": "" }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+        "enable": true,
+        "iconColor": "#F2495C",
+        "name": "Self-healing restarts",
+        "queryType": "problems",
+        "showProblems": "problems",
+        "trigger": { "filter": "/self-healing restart activity/" },
+        "group": { "filter": "$group" },
+        "host": { "filter": "$host" }
+      }
+    ]
+  },
+  "editable": true,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [
+    {
+      "title": "Project repository",
+      "type": "link",
+      "url": "https://github.com/tsleite/zabbix-weblogic-selfhealing",
+      "targetBlank": true,
+      "icon": "external link"
+    }
+  ],
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Collector status",
+      "id": 1,
+      "gridPos": { "h": 5, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "item": { "filter": "WebLogic: Collector status" },
+          "options": { "showDisabledItems": false, "skipEmptyValues": false }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "FAILED", "color": "red", "index": 1 }, "1": { "text": "OK", "color": "green", "index": 0 } } }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 1 } ] },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Instances RUNNING",
+      "id": 2,
+      "gridPos": { "h": 5, "w": 4, "x": 4, "y": 0 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "textFilter": "RUNNING",
+          "useCaptureGroups": false,
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "item": { "filter": "/Instance .*: lifecycle state/" },
+          "options": { "showDisabledItems": false, "skipEmptyValues": false, "count": true },
+          "functions": []
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "green", "value": 1 } ] },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["count"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value"
+      },
+      "description": "Number of discovered lifecycle-state items currently reporting RUNNING."
+    },
+    {
+      "type": "stat",
+      "title": "Automated restarts (24h)",
+      "id": 3,
+      "gridPos": { "h": 5, "w": 4, "x": 8, "y": 0 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "5",
+          "queryMode": "5",
+          "evaltype": "0",
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "proxy": { "filter": "" },
+          "trigger": { "filter": "/self-healing restart activity/" },
+          "countTriggersBy": "problems",
+          "options": { "acknowledged": 2, "count": true, "hostsInMaintenance": true, "limit": 1001, "minSeverity": 0, "severities": [0, 1, 2, 3, 4, 5], "sortProblems": "default", "useTimeRange": true }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "green", "value": null }, { "color": "yellow", "value": 1 }, { "color": "red", "value": 5 } ] },
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "value"
+      },
+      "description": "Problem events generated by the 'self-healing restart activity registered' trigger inside the selected time range."
+    },
+    {
+      "type": "table",
+      "title": "Instance lifecycle state",
+      "id": 4,
+      "gridPos": { "h": 5, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "item": { "filter": "/Instance .*: lifecycle state/" },
+          "options": { "showDisabledItems": false, "skipEmptyValues": false },
+          "resultFormat": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "left", "displayMode": "color-background-solid", "filterable": false },
+          "mappings": [
+            { "type": "value", "options": { "RUNNING": { "text": "RUNNING", "color": "green", "index": 0 }, "STARTING": { "text": "STARTING", "color": "yellow", "index": 1 }, "FORCE_SHUTTING_DOWN": { "text": "FORCE_SHUTTING_DOWN", "color": "orange", "index": 2 }, "SHUTDOWN": { "text": "SHUTDOWN", "color": "red", "index": 3 }, "FAILED": { "text": "FAILED", "color": "red", "index": 4 } } }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "text", "value": null } ] }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "name" }, "properties": [ { "id": "custom.displayMode", "value": "auto" }, { "id": "displayName", "value": "Item" } ] }
+        ]
+      },
+      "options": { "showHeader": true, "sortBy": [] }
+    },
+    {
+      "type": "timeseries",
+      "title": "Open sockets per instance (OpenSocketsCurrentCount)",
+      "id": 5,
+      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 5 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "item": { "filter": "/Instance .*: open sockets/" },
+          "options": { "showDisabledItems": false, "skipEmptyValues": false },
+          "functions": [
+            { "def": { "category": "Alias", "defaultParams": ["/(.*)/", "$1"], "name": "replaceAlias", "params": [ { "name": "regexp", "type": "string" }, { "name": "newAlias", "type": "string" } ] }, "params": ["/Instance (.*): open sockets.*/", "$1"], "text": "replaceAlias(/Instance (.*): open sockets.*/, $1)" }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "auto",
+            "gradientMode": "none",
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "transparent", "value": null }, { "color": "red", "value": 0 } ] },
+          "unit": "none",
+          "min": -1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "calcs": ["lastNotNull", "min"], "displayMode": "table", "placement": "right", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "description": "The trigger threshold {$WEBLOGIC.SOCKETS.MIN} (default 0) is drawn as the red threshold line: an instance touching it while RUNNING gets restarted automatically."
+    },
+    {
+      "type": "stat",
+      "title": "Open sockets — current",
+      "id": 6,
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 5 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "item": { "filter": "/Instance .*: open sockets/" },
+          "options": { "showDisabledItems": false, "skipEmptyValues": false },
+          "functions": [
+            { "def": { "category": "Alias", "defaultParams": ["/(.*)/", "$1"], "name": "replaceAlias", "params": [ { "name": "regexp", "type": "string" }, { "name": "newAlias", "type": "string" } ] }, "params": ["/Instance (.*): open sockets.*/", "$1"], "text": "replaceAlias(/Instance (.*): open sockets.*/, $1)" }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": { "mode": "absolute", "steps": [ { "color": "red", "value": null }, { "color": "yellow", "value": 1 }, { "color": "green", "value": 2 } ] },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Self-healing restart audit log (weblogic.log.restarts)",
+      "id": 7,
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 14 },
+      "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "2",
+          "group": { "filter": "$group" },
+          "host": { "filter": "$host" },
+          "application": { "filter": "" },
+          "itemids": "",
+          "item": { "filter": "WebLogic: Restart audit log" },
+          "textFilter": "",
+          "useCaptureGroups": false,
+          "options": { "showDisabledItems": false, "skipEmptyValues": false },
+          "resultFormat": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "align": "left", "displayMode": "auto", "filterable": true }
+        },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "value" }, "properties": [ { "id": "displayName", "value": "Event" } ] }
+        ]
+      },
+      "options": { "showHeader": true, "sortBy": [ { "desc": true, "displayName": "time" } ] },
+      "description": "Every message the restart wrapper sent via zabbix_sender: restart start, WLST shutdown/start evidence and final result."
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["weblogic", "zabbix", "self-healing"],
+  "templating": {
+    "list": [
+      {
+        "name": "group",
+        "label": "Host group",
+        "type": "query",
+        "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+        "query": { "queryType": "group", "group": "/.*/" },
+        "refresh": 1,
+        "regex": "",
+        "current": {},
+        "options": []
+      },
+      {
+        "name": "host",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "alexanderzobnin-zabbix-datasource", "uid": "${DS_ZABBIX}" },
+        "query": { "queryType": "host", "group": "$group", "host": "/.*/" },
+        "refresh": 1,
+        "regex": "",
+        "current": {},
+        "options": []
+      }
+    ]
+  },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "WebLogic Self-Healing — Zabbix",
+  "uid": "weblogic-selfhealing",
+  "version": 1,
+  "weekStart": ""
+}
