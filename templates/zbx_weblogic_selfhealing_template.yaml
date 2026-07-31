@@ -1,0 +1,161 @@
+zabbix_export:
+  version: '6.0'
+  date: '2026-07-31T12:00:00Z'
+  groups:
+    - uuid: b77842873a684c209121bbf1159f3d7e
+      name: Templates/Applications
+  templates:
+    - uuid: 9db945cb00154be99ecb3bbe27187ec5
+      template: 'Oracle WebLogic Self-Healing by Zabbix trapper'
+      name: 'Oracle WebLogic Self-Healing by Zabbix trapper'
+      description: |
+        Self-healing monitoring for Oracle WebLogic managed servers.
+
+        A WLST collector (scripts/zbx_weblogic_monitor.sh, cron */5) discovers every managed
+        server in the domain and ships, per instance, the lifecycle state and the
+        OpenSocketsCurrentCount MBean value as trapper items.
+
+        When an instance leaves the RUNNING state or its open-socket count drops to the
+        configured minimum ({$WEBLOGIC.SOCKETS.MIN}), a HIGH trigger fires and the Zabbix
+        action executes scripts/zbx_weblogic_restart.sh, which force-restarts the instance
+        via WLST (AdminServer excluded by design) and writes the full audit trail back to
+        the weblogic.log.restarts item.
+
+        Repository: https://github.com/tsleite/zabbix-weblogic-selfhealing
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: fd0328d050444a8fa69c55482f37cad1
+          name: 'WebLogic: Collector status'
+          type: TRAP
+          key: weblogic.collector.status
+          history: 31d
+          description: '1 when the WLST collector ran successfully, 0 when it failed to reach the AdminServer.'
+          valuemap:
+            name: 'Collector status'
+          tags:
+            - tag: component
+              value: collector
+          triggers:
+            - uuid: f03fb8692b85436bacd0bab5cefe23f6
+              expression: 'last(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.collector.status)=0'
+              name: 'WebLogic: WLST collector failed to reach the AdminServer'
+              priority: AVERAGE
+              description: 'The monitoring collector could not connect to the AdminServer via t3. Instance metrics are stale until this recovers.'
+              tags:
+                - tag: scope
+                  value: availability
+            - uuid: 6a576e8bd9394eafac1fb9e9ac92a81c
+              expression: 'nodata(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.collector.status,30m)=1'
+              name: 'WebLogic: no data from collector for 30 minutes (integration down)'
+              priority: WARNING
+              description: 'Watchdog trigger: cron stopped, the script crashed or network/trapper traffic is blocked. The self-healing pipeline is blind while this problem is active.'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 7992b110bb54485d9e500cc30e97c0b7
+          name: 'WebLogic: Restart audit log'
+          type: TRAP
+          key: weblogic.log.restarts
+          value_type: TEXT
+          history: 90d
+          trends: '0'
+          description: 'Audit trail of every automated restart: start, shutdown/start evidence produced by WLST and final result. Fed by scripts/zbx_weblogic_restart.sh.'
+          tags:
+            - tag: component
+              value: self-healing
+          triggers:
+            - uuid: 690f62c8401542c388eb8f5a17ab4076
+              expression: 'change(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.log.restarts)=1'
+              name: 'WebLogic: self-healing restart activity registered'
+              priority: INFO
+              manual_close: 'YES'
+              description: 'Informational marker so restart activity shows up in Problems/dashboards. Check the item history for the full WLST evidence.'
+              tags:
+                - tag: scope
+                  value: notice
+      discovery_rules:
+        - uuid: 55709a8157164cd2adcde70ff11d4352
+          name: 'Managed servers discovery'
+          type: TRAP
+          key: weblogic.discovery
+          lifetime: 30d
+          description: 'LLD payload produced by the WLST collector: one {#INSTANCE} entry per managed server in the domain (AdminServer excluded).'
+          item_prototypes:
+            - uuid: 6cb9d2d3954a4cc7a99617bd61b559c3
+              name: 'Instance {#INSTANCE}: open sockets (OpenSocketsCurrentCount)'
+              type: TRAP
+              key: 'weblogic.sockets[{#INSTANCE}]'
+              history: 31d
+              trends: 365d
+              value_type: FLOAT
+              description: 'ServerRuntimeMBean.OpenSocketsCurrentCount. Value -1 means the MBean is unreachable (instance down).'
+              tags:
+                - tag: component
+                  value: instance
+                - tag: instance
+                  value: '{#INSTANCE}'
+            - uuid: a49928f2f2954339ac50a5b521308245
+              name: 'Instance {#INSTANCE}: lifecycle state'
+              type: TRAP
+              key: 'weblogic.state[{#INSTANCE}]'
+              history: 31d
+              trends: '0'
+              value_type: CHAR
+              description: 'ServerRuntimeMBean.State: RUNNING, STARTING, FORCE_SHUTTING_DOWN, SHUTDOWN, FAILED...'
+              tags:
+                - tag: component
+                  value: instance
+                - tag: instance
+                  value: '{#INSTANCE}'
+          trigger_prototypes:
+            - uuid: 5f011006eebf48a0b712e7a75f43c8e5
+              expression: 'last(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.sockets[{#INSTANCE}])<={$WEBLOGIC.SOCKETS.MIN:"{#INSTANCE}"} and last(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.state[{#INSTANCE}])="RUNNING"'
+              name: 'Instance {#INSTANCE}: open sockets at/below threshold — automated restart will be executed'
+              priority: HIGH
+              description: |
+                OpenSocketsCurrentCount reached the configured minimum while the instance still reports RUNNING — the classic hung-JVM signature this project was built for.
+                The action bound to this trigger runs zbx_weblogic_restart.sh {#INSTANCE} on the WebLogic host.
+                Tune per instance with the context macro {$WEBLOGIC.SOCKETS.MIN:"<instance>"}.
+              tags:
+                - tag: scope
+                  value: self-healing
+                - tag: instance
+                  value: '{#INSTANCE}'
+            - uuid: eab5d1eae4c847ae8ce6328fc0b0a4d1
+              expression: 'last(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.state[{#INSTANCE}])<>"RUNNING" and last(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.state[{#INSTANCE}])<>"STARTING"'
+              name: 'Instance {#INSTANCE} is not RUNNING (state: {ITEM.LASTVALUE2})'
+              priority: HIGH
+              description: 'The managed server left the RUNNING state and is not starting up. If this instance is expected to stay down (e.g. decommissioned), disable the trigger for it.'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: instance
+                  value: '{#INSTANCE}'
+            - uuid: ade74614815b48889810b02028b66d5e
+              expression: 'nodata(/Oracle WebLogic Self-Healing by Zabbix trapper/weblogic.sockets[{#INSTANCE}],30m)=1'
+              name: 'Instance {#INSTANCE}: no socket data for 30 minutes'
+              priority: WARNING
+              description: 'The collector stopped reporting this specific instance — it may have been removed from the domain or the discovery payload is failing.'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: instance
+                  value: '{#INSTANCE}'
+      macros:
+        - macro: '{$WEBLOGIC.SOCKETS.MIN}'
+          value: '0'
+          description: 'Minimum acceptable OpenSocketsCurrentCount. At or below this value the self-healing restart fires. Supports per-instance context: {$WEBLOGIC.SOCKETS.MIN:"WC_Portlet"}.'
+      valuemaps:
+        - uuid: bfec559f102c4069848b364802083447
+          name: 'Collector status'
+          mappings:
+            - value: '0'
+              newvalue: Failed
+            - value: '1'
+              newvalue: OK
+      tags:
+        - tag: class
+          value: application
+        - tag: target
+          value: weblogic
